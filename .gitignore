@@ -3,3 +3,6 @@
 /.mvn/wrapper/maven-wrapper.jar
 /.local/
 /.env
+.idea/
+.vscode/
+*.iml
