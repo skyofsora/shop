@@ -10,10 +10,6 @@
   </head>
   <th:block layout:fragment="script">
     <script th:inline="javascript">
-      $(document).ready(function () {
-        $("#glowing").hide();
-      });
-
       function cancelOrder(orderId) {
         const token = $("meta[name='_csrf']").attr("content");
         const header = $("meta[name='_csrf_header']").attr("content");
@@ -47,55 +43,6 @@
             }
           },
         });
-      }
-
-      function sendData() {
-        loadingOn();
-        let gpt = [
-          {
-            role: "system",
-            content:
-              "You are an advisor. You need to provide feedback and reviews in Korean within 3-5 lines based on data.",
-          },
-          {
-            role: "user",
-            content: $("#orderhist").html(),
-          },
-        ];
-        $.ajax({
-          url: "/api/ai",
-          type: "POST",
-          data: JSON.stringify(gpt),
-          dataType: "json",
-          contentType: "application/json; charset=utf-8",
-          success: function (data) {
-            loadingOff();
-            console.log(data);
-            let gptChat = data["choices"][0]["message"]["content"];
-            $("#content").append(
-              "<pre class='chats' data-role='assistant'>" + gptChat + "</pre>"
-            );
-          },
-          error: function (jqXHR, status, error) {
-            alert(jqXHR.responseText);
-          },
-        });
-      }
-
-      function loadingOn() {
-        $("#content").html("");
-        $("#AIgen").prop("disabled", true);
-        $("#AIgen").text("");
-        $("#AIgen").append(
-          '<span class="spinner-border spinner-border-sm" aria-hidden="true"></span>'
-        );
-        $("#glowing").show();
-      }
-
-      function loadingOff() {
-        $("#AIgen").prop("disabled", false);
-        $("#AIgen").text("AI");
-        $("#glowing").hide();
       }
 
       function purchase(orderId) {
@@ -195,15 +142,6 @@
 
   <div layout:fragment="content" class="content mx-auto">
     <h2 class="my-4">구매 이력</h2>
-    <p class="placeholder-glow" id="glowing">
-      <span class="placeholder col-7"></span>
-      <span class="placeholder col-4"></span>
-      <span class="placeholder col-4"></span>
-      <span class="placeholder col-6"></span>
-      <span class="placeholder col-8"></span>
-    </p>
-    <div id="content"></div>
-    <button onclick="sendData()" id="AIgen" class="btn btn-dark">AI</button>
     <div id="orderhist">
       <div th:each="order : ${orders.getContent()}">
         <div class="d-flex mb-3 align-self-center">
