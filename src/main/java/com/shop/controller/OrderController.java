@@ -1,10 +1,7 @@
 package com.shop.controller;
 
-import com.shop.dto.OrderDto;
 import com.shop.dto.OrderHistDto;
-import com.shop.dto.PaymentResponseDto;
 import com.shop.service.OrderService;
-import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageRequest;
@@ -13,35 +10,20 @@ import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.stereotype.Controller;
 import org.springframework.ui.Model;
-import org.springframework.validation.BindingResult;
-import org.springframework.validation.FieldError;
 import org.springframework.web.bind.annotation.*;
 
 import java.security.Principal;
-import java.util.List;
 
 @Controller
 @RequiredArgsConstructor
 public class OrderController {
+    private static final String PAYMENT_DISABLED_MESSAGE = "결제 기능은 현재 제공하지 않습니다.";
+
     private final OrderService orderService;
 
     @PostMapping("/order")
-    public @ResponseBody ResponseEntity<?> order(@RequestBody @Valid OrderDto orderDto, BindingResult bindingResult, Principal principal) {
-        if (bindingResult.hasErrors()) {
-            StringBuilder sb = new StringBuilder();
-            List<FieldError> fieldErrors = bindingResult.getFieldErrors();
-            for (FieldError fieldError : fieldErrors) {
-                sb.append(fieldError.getDefaultMessage());
-            }
-            return new ResponseEntity<>(sb.toString(), HttpStatus.BAD_REQUEST);
-        }
-        PaymentResponseDto responseDto;
-        try {
-            responseDto = orderService.order(orderDto, principal.getName());
-        } catch (Exception e) {
-            return new ResponseEntity<>(e.getMessage(), HttpStatus.BAD_REQUEST);
-        }
-        return new ResponseEntity<>(responseDto, HttpStatus.OK);
+    public @ResponseBody ResponseEntity<String> order() {
+        return new ResponseEntity<>(PAYMENT_DISABLED_MESSAGE, HttpStatus.SERVICE_UNAVAILABLE);
     }
 
     @GetMapping("/orders/{page}")
@@ -60,12 +42,8 @@ public class OrderController {
     }
 
     @PostMapping("/order/{orderId}/cancel")
-    public @ResponseBody ResponseEntity<String> cancelOrder(@PathVariable("orderId") Long orderId, Principal principal) {
-        if (!orderService.validateOrder(orderId, principal.getName())) {
-            return new ResponseEntity<>("주문 취소 권한이 없습니다.", HttpStatus.FORBIDDEN);
-        }
-        orderService.cancelOrder(orderId);
-        return new ResponseEntity<>(orderId.toString(), HttpStatus.OK);
+    public @ResponseBody ResponseEntity<String> cancelOrder() {
+        return new ResponseEntity<>(PAYMENT_DISABLED_MESSAGE, HttpStatus.SERVICE_UNAVAILABLE);
     }
 
 }

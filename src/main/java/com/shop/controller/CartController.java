@@ -2,8 +2,6 @@ package com.shop.controller;
 
 import com.shop.dto.CartDetailDto;
 import com.shop.dto.CartItemDto;
-import com.shop.dto.CartOrderDto;
-import com.shop.dto.PaymentResponseDto;
 import com.shop.service.CartService;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
@@ -21,6 +19,8 @@ import java.util.List;
 @Controller
 @RequiredArgsConstructor
 public class CartController {
+    private static final String PAYMENT_DISABLED_MESSAGE = "결제 기능은 현재 제공하지 않습니다.";
+
     private final CartService cartService;
 
     @PostMapping(value = "/cart")
@@ -71,22 +71,7 @@ public class CartController {
     }
 
     @PostMapping(value = "/cart/orders")
-    public @ResponseBody ResponseEntity<?> orderCartItem(@RequestBody CartOrderDto cartOrderDto, Principal principal) {
-        List<CartOrderDto> cartOrderDtoList = cartOrderDto.getCartOrderDtoList();
-        if (cartOrderDtoList == null || cartOrderDtoList.isEmpty()) {
-            return new ResponseEntity<>("주문할 상품을 선택해주세요.", HttpStatus.FORBIDDEN);
-        }
-        for (CartOrderDto cartOrder : cartOrderDtoList) {
-            if (cartService.validateCartItem(cartOrder.getCartItemId(), principal.getName())) {
-                return new ResponseEntity<>("주문 권한이 없습니다.", HttpStatus.FORBIDDEN);
-            }
-        }
-        PaymentResponseDto responseDto;
-        try {
-            responseDto = cartService.orderCartItem(cartOrderDtoList, principal.getName());
-        } catch (Exception e) {
-            return new ResponseEntity<>(e.getMessage(), HttpStatus.OK);
-        }
-        return new ResponseEntity<>(responseDto, HttpStatus.OK);
+    public @ResponseBody ResponseEntity<String> orderCartItem() {
+        return new ResponseEntity<>(PAYMENT_DISABLED_MESSAGE, HttpStatus.SERVICE_UNAVAILABLE);
     }
 }

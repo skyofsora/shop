@@ -4,87 +4,6 @@
   xmlns:layout="http://www.ultraq.net.nz/thymeleaf/layout"
   layout:decorate="~{layouts/layout1}"
 >
-  <head>
-    <meta name="_csrf" th:content="${_csrf.token}" />
-    <meta name="_csrf_header" th:content="${_csrf.headerName}" />
-  </head>
-  <th:block layout:fragment="script">
-    <script th:inline="javascript">
-      function cancelOrder(orderId) {
-        const token = $("meta[name='_csrf']").attr("content");
-        const header = $("meta[name='_csrf_header']").attr("content");
-        var url = "/order/" + orderId + "/cancel";
-        var paramData = {
-          orderId: orderId,
-        };
-
-        var param = JSON.stringify(paramData);
-
-        $.ajax({
-          url: url,
-          type: "POST",
-          contentType: "application/json",
-          data: param,
-          beforeSend: function (xhr) {
-            xhr.setRequestHeader(header, token);
-          },
-          dataType: "json",
-          cache: false,
-          success: function (result, status) {
-            alert("주문이 취소 되었습니다.");
-            location.href = location.href;
-          },
-          error: function (jqXHR, status, error) {
-            if (jqXHR.status == "401") {
-              alert("로그인 후 이용해주세요.");
-              location.href = "/members/login";
-            } else {
-              alert(jqXHR.responseText);
-            }
-          },
-        });
-      }
-
-      function purchase(orderId) {
-        const token = $("meta[name='_csrf']").attr("content");
-        const header = $("meta[name='_csrf_header']").attr("content");
-        $.ajax({
-          url: "/kakaopay/purchase/" + orderId,
-          type: "GET",
-          beforeSend: function (xhr) {
-            xhr.setRequestHeader(header, token);
-          },
-          dataType: "json",
-          success: function (result, status) {
-            console.log(result);
-            openPage(result);
-          },
-          error: function (jqXHR, status, error) {
-            if (jqXHR.status == "401") {
-              alert("로그인 후 이용해주세요.");
-              location.href = "/members/login";
-            } else {
-              console.log(error);
-              console.log(jqXHR.responseText);
-              console.log(status);
-            }
-          },
-        });
-      }
-
-      function openPage(result) {
-        var windowWidth =
-          window.innerWidth ||
-          document.documentElement.clientWidth ||
-          document.body.clientWidth;
-        if (windowWidth > 575) {
-          location.href = result.next_redirect_pc_url;
-        } else {
-          location.href = result.next_redirect_mobile_url;
-        }
-      }
-    </script>
-  </th:block>
   <th:block layout:fragment="css">
     <style>
       @font-face {
@@ -152,13 +71,7 @@
             <th:block
               th:if="${order.orderStatus == T(com.shop.constant.OrderStatus).ORDER}"
             >
-              <button
-                class="btn btn-outline-secondary text-end"
-                th:value="${order.orderId}"
-                onclick="cancelOrder(this.value)"
-              >
-                주문취소
-              </button>
+              <h4>(주문 완료)</h4>
             </th:block>
             <th:block
               th:if="${order.orderStatus == T(com.shop.constant.OrderStatus).CANCEL}"
@@ -167,14 +80,7 @@
             </th:block>
             <th:block
               th:if="${order.orderStatus == T(com.shop.constant.OrderStatus).WAIT_PAYMENT}"
-              ><h4 class="d-inline">(결제 대기)</h4>
-              <button
-                class="btn btn-outline-secondary text-end"
-                th:value="${order.orderId}"
-                onclick="purchase(this.value)"
-              >
-                결제하기
-              </button>
+              ><h4>(결제 기능 미제공)</h4>
             </th:block>
           </div>
         </div>

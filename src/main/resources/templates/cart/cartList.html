@@ -11,7 +11,6 @@
   <th:block layout:fragment="script">
     <script th:inline="javascript">
       $(document).ready(function () {
-        $("#kakaoPaymentApprove").hide();
         $("input[name=cartChkBox]").change(function () {
           getOrderTotalPrice();
         });
@@ -100,56 +99,6 @@
             }
           },
         });
-      }
-
-      function orders() {
-        var token = $("meta[name='_csrf']").attr("content");
-        var header = $("meta[name='_csrf_header']").attr("content");
-        var dataList = new Array();
-        var paramData = new Object();
-        $("input[name=cartChkBox]:checked").each(function () {
-          var cartItemId = $(this).val();
-          var data = new Object();
-          data["cartItemId"] = cartItemId;
-          dataList.push(data);
-        });
-        paramData["cartOrderDtoList"] = dataList;
-        var param = JSON.stringify(paramData);
-        $.ajax({
-          url: "/cart/orders",
-          type: "POST",
-          contentType: "application/json",
-          data: param,
-          beforeSend: function (xhr) {
-            xhr.setRequestHeader(header, token);
-          },
-          dataType: "json",
-          cache: false,
-          success: function (result, status) {
-            openPage(result);
-          },
-          error: function (jqXHR, status, error) {
-            if (jqXHR.status == "401") {
-              alert("로그인 후 이용해주세요.");
-              location.href = "/members/login";
-            } else {
-              alert(jqXHR.responseText);
-              location.href = "/cart";
-            }
-          },
-        });
-      }
-
-      function openPage(result) {
-        var windowWidth =
-          window.innerWidth ||
-          document.documentElement.clientWidth ||
-          document.body.clientWidth;
-        if (windowWidth > 575) {
-          location.href = result.next_redirect_pc_url;
-        } else {
-          location.href = result.next_redirect_mobile_url;
-        }
       }
 
     </script>
@@ -307,14 +256,7 @@
       <span class="text-danger" id="orderTotalPrice">0원</span>
     </h2>
     <div class="text-center">
-      <button class="btn btn-dark" onclick="orders()">주문하기</button>
-      <button
-        class="btn btn-dark"
-        onclick="kakaoPaymentApprove()"
-        id="kakaoPaymentApprove"
-      >
-        결제 완료하기
-      </button>
+      <p class="text-muted">결제 기능은 현재 제공하지 않습니다.</p>
     </div>
   </div>
 </html>

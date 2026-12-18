@@ -4,6 +4,12 @@
 - 범위: 신규 회원 역할, 주문 조회·취소, KakaoPay 결제 준비·callback·환불 경로
 - 방법: 코드 읽기만 수행. 실제 결제와 회원 데이터 변경은 하지 않음.
 
+## 조치 완료: 미검증 결제 흐름 비활성화 (2026-12-18)
+
+실제 결제 API를 검증하기 전까지 상품 상세·장바구니·구매 이력 화면에서 결제와 주문 취소 버튼을 제거했다. `POST /order`, `POST /cart/orders`, `POST /order/{orderId}/cancel`은 `503 Service Unavailable`을 반환하며, 과거 KakaoPay 경로인 `/kakaopay/**`는 Spring Security에서 전면 거부한다. 상품 조회와 장바구니 기능은 유지한다.
+
+이 조치는 결제 기능을 완성했다는 의미가 아니다. 외부 연동을 다시 도입할 경우 아래의 callback 검증·소유권 검증·최신 API 사양 확인을 별도 설계와 테스트로 완료해야 한다.
+
 ## 조치 완료: 신규 회원 기본 역할
 
 `Member` 생성자와 `Member.createMember()`가 모두 `Role.ADMIN`을 지정하고 있었다. 일반 가입은 `MemberController`에서 `createMember()`를 호출하고, OAuth 신규 가입은 `OAuthAttributes`에서 생성자를 사용한다.
