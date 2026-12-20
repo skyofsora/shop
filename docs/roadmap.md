@@ -11,7 +11,7 @@
 
 쇼핑몰을 처음부터 다시 만들거나 결제 기능을 모두 복구하는 것이 목적은 아니다. 기존 앱을 최소한으로 실행 가능한 상태로 두고, 클라우드 배포와 보안·비용 판단, 재현성, 모니터링, 장애 분석을 단계적으로 보여준다.
 
-## 진행 스냅샷 — 2026-11-19
+## 진행 스냅샷 — 2026-12-20
 
 ### 현재 완료 상태
 
@@ -21,6 +21,7 @@
 - Actuator health endpoint를 추가하고 `/actuator/health`가 EC2 profile에서 HTTP 200과 `UP`을 반환하는 것을 확인했다. 상세 상태는 외부에 노출하지 않는다.
 - AWS Free Plan 계정, IAM 사용자 MFA를 준비했고, Tokyo 리전에 Amazon Linux 2023 기반 EC2 한 대를 수동 배포했다. Session Manager, systemd, Nginx, MariaDB와 외부 health check까지 검증한 상세 기록은 [EC2 수동 배포 기록](deployments/2026-11-16-ec2-manual-deployment.md)에 남긴다.
 - EC2의 새 MariaDB 환경에서 메일 인증 회원가입·로그인, 검증 계정의 관리자 권한 부여, 상품·대표 이미지 등록, 외부 상품 상세 표시까지 확인했다.
+- Dockerfile과 Compose 기반의 로컬 실행 구성을 추가했다. CI와 동일하게 사용할 H2 `test` profile의 최소 smoke test 3개도 추가했다.
 
 ### 남은 핵심 과제
 
@@ -53,7 +54,7 @@
 ### 12월 — 재현성과 지원 시작
 
 - Dockerfile과 필요 시 Compose로 로컬 앱·DB 실행을 재현한다.
-- GitHub Actions에서 build/test를 자동화한다. 테스트가 부족한 점은 명확히 기록하고, smoke test를 무리하게 자동화하지 않는다.
+- GitHub Actions에서 build/test를 자동화한다. 현재 smoke test는 기동·health·공개 메인 화면·결제 차단만 확인하므로, 업무 흐름 테스트가 부족한 점은 명확히 기록한다.
 - GitHub README와 포트폴리오 요약을 일본어로 정리한다.
 - 완벽해질 때까지 기다리지 않고, 12월 중순부터 주 2~4건의 주니어 Infrastructure/Cloud·운용보수·클라우드 전환 관련 공고에 맞춰 지원한다.
 
@@ -154,6 +155,12 @@
 3. 기준선 정리가 끝나면 Linux·network 복습과 저비용 AWS 수동 배포로 넘어간다.
 
 ## 진행 기록
+
+### 2026-12-20 — H2 기반 최소 smoke test 추가
+
+- `test` profile에서 H2 인메모리 DB와 임시 업로드 경로를 사용하도록 분리해, 로컬 MariaDB·Gmail·AWS 자격 증명 없이 테스트할 수 있게 했다.
+- `ShopApplicationSmokeTest`에서 공개 `/actuator/health`의 `UP`, 공개 메인 화면, 로그인 사용자 기준 `POST /order`의 `503` 결제 비활성화를 검증했다.
+- `./mvnw test` 결과: 3 tests, 0 failures. 상품 등록·메일 인증·장바구니 등 업무 흐름의 자동 테스트는 다음 단계다.
 
 ### 2026-11-16 — 첫 EC2 수동 배포
 
