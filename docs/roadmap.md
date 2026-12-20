@@ -22,6 +22,7 @@
 - AWS Free Plan 계정, IAM 사용자 MFA를 준비했고, Tokyo 리전에 Amazon Linux 2023 기반 EC2 한 대를 수동 배포했다. Session Manager, systemd, Nginx, MariaDB와 외부 health check까지 검증한 상세 기록은 [EC2 수동 배포 기록](deployments/2026-11-16-ec2-manual-deployment.md)에 남긴다.
 - EC2의 새 MariaDB 환경에서 메일 인증 회원가입·로그인, 검증 계정의 관리자 권한 부여, 상품·대표 이미지 등록, 외부 상품 상세 표시까지 확인했다.
 - Dockerfile과 Compose 기반의 로컬 실행 구성을 추가했다. CI와 동일하게 사용할 H2 `test` profile의 최소 smoke test 3개도 추가했다.
+- GitHub Actions CI workflow를 추가해 `master` push와 pull request에서 Java 21 smoke test와 Docker image build를 자동 실행하도록 구성했다. 이미지 push·자동 배포는 아직 포함하지 않는다.
 
 ### 남은 핵심 과제
 
@@ -161,6 +162,12 @@
 - `test` profile에서 H2 인메모리 DB와 임시 업로드 경로를 사용하도록 분리해, 로컬 MariaDB·Gmail·AWS 자격 증명 없이 테스트할 수 있게 했다.
 - `ShopApplicationSmokeTest`에서 공개 `/actuator/health`의 `UP`, 공개 메인 화면, 로그인 사용자 기준 `POST /order`의 `503` 결제 비활성화를 검증했다.
 - `./mvnw test` 결과: 3 tests, 0 failures. 상품 등록·메일 인증·장바구니 등 업무 흐름의 자동 테스트는 다음 단계다.
+
+### 2026-12-20 — GitHub Actions CI 추가
+
+- `master` push와 pull request에서 source checkout → Java 21 설정 및 Maven cache → `./mvnw test` → Docker image build 순서로 실행하는 CI workflow를 추가했다.
+- workflow 권한은 repository contents read로 제한하고, Docker image는 CI runner 안에서만 build한다. 이미지 registry push, AWS 자격 증명, EC2 자동 배포는 아직 포함하지 않는다.
+- 다음 작업: GitHub Actions의 첫 실행 결과를 확인하고, Compose로 앱·DB를 함께 실행하는 재현 검증을 남긴다.
 
 ### 2026-11-16 — 첫 EC2 수동 배포
 
