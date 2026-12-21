@@ -32,11 +32,14 @@ echo
 
 실제 비밀번호는 저장소 파일에 적지 않습니다.
 
-### 3. Gmail 앱 비밀번호 설정
+### 3. Gmail 주소와 앱 비밀번호 설정
 
-메일 인증을 테스트할 때 Google 계정의 일반 비밀번호가 아닌 앱 비밀번호를 사용합니다. 앱 비밀번호는 저장소 파일에 적지 않습니다.
+메일 인증을 테스트할 때 Google 계정의 일반 비밀번호가 아닌 앱 비밀번호를 사용합니다. 메일 주소와 앱 비밀번호는 저장소 파일에 적지 않습니다. 메일 인증을 테스트하지 않는 경우 이 단계는 건너뛸 수 있습니다.
 
 ```bash
+read -r "SHOP_MAIL_USERNAME?Gmail address: "
+export SHOP_MAIL_USERNAME
+
 unset SHOP_MAIL_PASSWORD
 read -s "SHOP_MAIL_PASSWORD?Gmail app password: "
 export SHOP_MAIL_PASSWORD
@@ -46,10 +49,10 @@ echo
 ### 4. Spring Boot 실행
 
 ```bash
-SPRING_PROFILES_ACTIVE=local ./mvnw spring-boot:run
+./mvnw spring-boot:run
 ```
 
-로그에 `Started ShopApplication`이 나오면 실행된 것입니다. 서버를 끄려면 터미널에서 `Ctrl+C`를 누릅니다.
+기본 프로필은 외부 DB가 아닌 `local`입니다. EC2에서는 `SPRING_PROFILES_ACTIVE=ec2`를 systemd 환경변수로 명시합니다. 로그에 `Started ShopApplication`이 나오면 실행된 것입니다. 서버를 끄려면 터미널에서 `Ctrl+C`를 누릅니다.
 
 ## 로컬 화면
 

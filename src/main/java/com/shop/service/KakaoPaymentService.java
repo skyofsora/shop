@@ -39,7 +39,7 @@ public class KakaoPaymentService {
     private OrderRepository orderRepository;
     @Autowired
     private MemberRepository memberRepository;
-    @Value("${KAKAO_ADMIN_KEY}")
+    @Value("${KAKAO_ADMIN_KEY:}")
     private String KAKAO_ADMIN_KEY;
     @Autowired
     private EmailService emailService;

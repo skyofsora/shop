@@ -23,6 +23,7 @@
 - EC2의 새 MariaDB 환경에서 메일 인증 회원가입·로그인, 검증 계정의 관리자 권한 부여, 상품·대표 이미지 등록, 외부 상품 상세 표시까지 확인했다.
 - Dockerfile과 Compose 기반의 로컬 실행 구성을 추가했다. CI와 동일하게 사용할 H2 `test` profile의 최소 smoke test 3개도 추가했다.
 - GitHub Actions CI workflow를 추가해 `master` push와 pull request에서 Java 21 smoke test와 Docker image build를 자동 실행하도록 구성했다. 이미지 push·자동 배포는 아직 포함하지 않는다.
+- 과거 RDS·개인 메일 주소가 있던 기본 설정을 제거하고, 기본 실행은 `local` profile을 사용하도록 변경했다. EC2의 DB·메일 설정은 `ec2` profile 환경변수로 분리했다.
 
 ### 남은 핵심 과제
 
@@ -168,6 +169,13 @@
 - `master` push와 pull request에서 source checkout → Java 21 설정 및 Maven cache → `./mvnw test` → Docker image build 순서로 실행하는 CI workflow를 추가했다.
 - workflow 권한은 repository contents read로 제한하고, Docker image는 CI runner 안에서만 build한다. 이미지 registry push, AWS 자격 증명, EC2 자동 배포는 아직 포함하지 않는다.
 - 다음 작업: GitHub Actions의 첫 실행 결과를 확인하고, Compose로 앱·DB를 함께 실행하는 재현 검증을 남긴다.
+
+### 2026-12-20 — 기본 profile의 외부 연결 제거
+
+- 공통 `application.properties`에서 과거 RDS 주소와 개인 Gmail 주소를 제거하고, DB·업로드·메일 연결 정보는 `local`과 `ec2` profile로 분리했다.
+- profile을 지정하지 않은 개발자 실행은 `local`을 기본값으로 사용한다. EC2는 systemd가 `SPRING_PROFILES_ACTIVE=ec2`를 명시하므로 배포 동작은 유지한다.
+- README의 메일 설정도 주소와 앱 비밀번호를 모두 환경변수로 입력하도록 변경했다.
+- 결제 기능이 비활성화된 상태에서도 과거 `KAKAO_ADMIN_KEY`가 없어서 애플리케이션이 기동에 실패하지 않도록 선택값으로 변경했고, EC2 환경변수 예시에서도 제거했다.
 
 ### 2026-11-16 — 첫 EC2 수동 배포
 
