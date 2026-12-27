@@ -1,77 +1,96 @@
-# Shop 프로젝트
+# Shop — AWS / Linux インフラ・運用ポートフォリオ
 
-Java와 Spring Boot로 만든 웹 쇼핑몰 프로젝트입니다. 현재는 기존 코드를 로컬 개발 환경에서 실행하고 동작을 확인하는 단계입니다.
+既存の Spring Boot 製ショッピングモールを workload として活用し、ローカル実行環境の復旧、AWS（EC2 / Linux）への手動構築、セキュリティ・運用判断、コンテナ化・CI の基礎を段階的に検証しているポートフォリオプロジェクトです。
 
-## 개발 환경
+※ 決済機能の完全復旧やアプリの新規開発ではなく、**「問題 → 選択理由 → 実装 → 検証結果 → 残課題」を根拠付きで説明できるインフラ・運用実績づくり**を目的としています。
 
-- Java 21
-- MariaDB 10.11
-- Maven Wrapper (`./mvnw`)
-- macOS 기준 로컬 프로필: `local`
+## 技術スタック
 
-## 로컬 실행
+- **Application:** Java 21 / Spring Boot / Maven Wrapper (`./mvnw`)
+- **Database:** MariaDB 10.11（テスト時のみ H2 インメモリ DB）
+- **Infrastructure / OS:** AWS EC2（`ap-northeast-1` / Amazon Linux 2023 / `t3.micro` / 暗号化 8 GiB gp3 EBS）
+- **Network / Operations:** Nginx（80 → 8080 リバースプロキシ）、systemd（`shop.service`）、AWS Systems Manager Session Manager、IMDSv2 必須
+- **Container / CI:** Docker、Docker Compose、GitHub Actions（Java 21 smoke test + Docker image build）
 
-### 1. MariaDB 시작
+## プロジェクトの進め方と検証結果
+
+| 領域 | 課題 | 選択と実装 | 検証状況 |
+| --- | --- | --- | --- |
+| ローカル復旧 | Java / Maven Wrapper・DB 接続の不整合 | Java 21 と `./mvnw` を復旧し、デフォルトを安全な `local` profile に分離（過去の RDS・個人メール設定を除去） | ローカルで会員登録・メール認証・ログイン・商品登録/編集・ページネーションを確認済み |
+| EC2 手動構築 | 外部環境での起動・運用手順が未整備 | コストと複雑度を抑えるため単一 EC2 にアプリと MariaDB を同居させ、`systemd` + `Nginx` で構成 | 内部 8080 / Nginx 80 / 外部 IP 制限下で `/actuator/health` が HTTP 200 / `UP` |
+| 再起動復旧 | インスタンス停止・起動後の挙動が未確認 | `mariadb` / `shop` / `nginx` を自動起動設定 | 再起動後の自動復旧と、新 IP / SG 更新後の外部疎通を確認済み |
+| 実ユーザー導線 | health check 以外の実動作が未確認 | 空の EC2 MariaDB 上で手動検証 | メール認証付き会員登録・ログイン・商品/画像アップロード・詳細表示・カート追加を確認済み |
+| セキュリティ整理 | 未検証の決済・外部連携が残存 | 未検証の決済/注文キャンセル API を `503` で無効化し、`/kakaopay/**` を拒否。不要な OpenAI 連携・スクレイパー・IDE メタデータを削除 | `ShopApplicationSmokeTest` で決済無効化 (`503`) を検証 |
+| コンテナ / CI | 環境再現性と自動チェックが未整備 | `Dockerfile` / `compose.yaml` / H2 `test` profile / GitHub Actions CI（`contents: read`）を追加 | ファイル構成・設定追加済み（`master` push 後の CI 実行確認・ローカル Compose 起動確認は次工程） |
+
+## セキュリティ・運用上の判断
+
+- **SSH 22番ポート非開放:** キーペアを作らず、`shop-ec2-ssm-role`（`AmazonSSMManagedInstanceCore`）経由の Session Manager で管理します。
+- **IMDSv2 必須 / 最小公開:** HTTP 80 は作業者のグローバル IP `/32` のみに制限し、アプリポート 8080 は外部に公開しません。
+- **機密情報の分離:** DB・メール・OAuth の実値はリポジトリに含めず、EC2 では `/etc/shop/shop.env`（`root:ec2-user`, `640`）で管理します。テンプレートは `deploy/shop.env.example` と `.env.example` を参照してください。
+- **Health Check の責務分離:** 任意機能であるメール送信障害でサービス全体を異常判定しないよう、`ec2` profile では mail health indicator を除外しています（`/actuator/health` の詳細は外部非公開）。
+
+## 実行方法
+
+### 1. ローカル実行（`local` profile）
+
+Java 21 と MariaDB 10.11（`shop_local` DB と `shop_app` アカウント）が必要です。実際のパスワード・メール情報は環境変数で指定します。
 
 ```bash
 brew services start mariadb@10.11
-```
 
-로컬 MariaDB에 `shop_local` 데이터베이스와 `shop_app` 계정이 준비되어 있어야 합니다.
-
-### 2. DB 비밀번호 설정
-
-프로젝트 루트의 zsh 터미널에서 입력합니다. 입력 중에는 글자가 화면에 표시되지 않습니다.
-
-```bash
 unset SHOP_DB_PASSWORD
 read -s "SHOP_DB_PASSWORD?MariaDB password: "
 export SHOP_DB_PASSWORD
 echo
-```
 
-실제 비밀번호는 저장소 파일에 적지 않습니다.
-
-### 3. Gmail 주소와 앱 비밀번호 설정
-
-메일 인증을 테스트할 때 Google 계정의 일반 비밀번호가 아닌 앱 비밀번호를 사용합니다. 메일 주소와 앱 비밀번호는 저장소 파일에 적지 않습니다. 메일 인증을 테스트하지 않는 경우 이 단계는 건너뛸 수 있습니다.
-
-```bash
+# メール認証を試す場合のみ設定
 read -r "SHOP_MAIL_USERNAME?Gmail address: "
 export SHOP_MAIL_USERNAME
-
 unset SHOP_MAIL_PASSWORD
 read -s "SHOP_MAIL_PASSWORD?Gmail app password: "
 export SHOP_MAIL_PASSWORD
 echo
-```
 
-### 4. Spring Boot 실행
-
-```bash
 ./mvnw spring-boot:run
 ```
 
-기본 프로필은 외부 DB가 아닌 `local`입니다. EC2에서는 `SPRING_PROFILES_ACTIVE=ec2`를 systemd 환경변수로 명시합니다. 로그에 `Started ShopApplication`이 나오면 실행된 것입니다. 서버를 끄려면 터미널에서 `Ctrl+C`를 누릅니다.
+- メイン画面: <http://localhost:8080/>
+- ログイン: <http://localhost:8080/members/login>
+- 会員登録: <http://localhost:8080/members/new>
 
-## 로컬 화면
+アップロード画像は `.local/uploads/` に保存され、Git 管理対象外です。
 
-- 메인: <http://localhost:8080/>
-- 로그인 화면: <http://localhost:8080/members/login>
-- 회원가입 화면: <http://localhost:8080/members/new>
+### 2. Docker Compose（構成済み / 実行検証予定）
 
-업로드 파일은 프로젝트의 `.local/uploads/` 아래에 저장되며 Git에는 포함되지 않습니다. 현재 local 프로필에서는 OAuth 로그인을 사용할 수 없습니다.
+`.env.example` を `.env` にコピーし、DB パスワードを設定してから起動できます。
 
-## 확인된 제한사항
+```bash
+cp .env.example .env
+docker compose up --build
+```
 
-- H2 인메모리 DB를 사용하는 최소 smoke test가 `/actuator/health`, 메인 화면, 비활성화한 결제 요청을 확인합니다. 상품 등록·메일 인증·장바구니 같은 업무 흐름의 자동 테스트는 아직 없습니다.
-- 일반 가입과 OAuth 신규 가입의 기본 역할을 `USER`로 설정했고, Java 21 컴파일을 확인했습니다. 일반 회원가입과 로그인을 로컬에서 확인했습니다.
-- 테스트 계정의 DB 역할값은 별도로 조회하지 않았습니다.
-- 로컬에서 Gmail 메일 인증과 일반 회원가입을 확인했습니다. 검증되지 않은 KakaoPay 결제는 주문·결제 요청을 비활성화했으며, OAuth는 아직 검증하지 않았습니다. OpenAI 연동은 포트폴리오 범위에서 제거했습니다.
-- 공개 배포 전 주문 소유권 검사 등 보안 점검과 기능 검증이 더 필요합니다.
+### 3. テスト（H2 インメモリ DB）
 
-## 로컬 검증 기록 (2026-10-20)
+MariaDB・Gmail・AWS 認証情報なしで最小 smoke test（health、メイン画面、決済無効化）を実行できます。
 
-- Gmail 메일 인증 코드 수신 및 인증 완료
-- 일반 회원가입 완료
-- 가입한 계정으로 로그인 완료
+```bash
+./mvnw test
+```
+
+## 関連ドキュメント
+
+- [EC2 手動デプロイ記録](docs/deployments/2026-11-16-ec2-manual-deployment.md)
+- [セキュリティ確認メモ](docs/security-review.md)
+- [Infrastructure / Cloud ポートフォリオ ロードマップ](docs/roadmap.md)
+- [トラブルシューティング: ローカル MariaDB 認証](docs/troubleshooting/2026-09-09-local-mariadb-authentication.md)
+- [トラブルシューティング: Maven Wrapper 復旧](docs/troubleshooting/2026-09-09-maven-wrapper-recovery.md)
+
+## 現在の制限と次のステップ
+
+- **単一構成の限界:** EC2 1台にアプリと MariaDB を同居させており、冗長化・自動復旧・バックアップは未構成です。
+- **公開設定の未整備:** ドメイン・HTTPS・一般公開ポリシーは未適用です。
+- **スキーマ管理:** 現在は `spring.jpa.hibernate.ddl-auto=update` を使用しています（将来的に Flyway 等のマイグレーションツールと `validate` への移行を検討）。
+- **テスト範囲:** 自動テストは最小 smoke test 3件のみで、商品登録・メール認証・カート等の業務フローテストは未実装です。
+- **決済 / OAuth:** KakaoPay 決済は未検証のため無効化済み、OAuth ログインは未検証です。
+- **次工程:** GitHub Actions CI の初回実行確認、Docker Compose 起動検証、Terraform によるインフラ再現、CloudWatch Logs / アラーム追加、障害対応シナリオの記録。
